@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback } from "react";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { Picker } from "@react-native-picker/picker";
 import { Linking } from "react-native";
 import * as ExpoLinking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
+
 import {
   ActivityIndicator,
   Alert,
@@ -13,6 +15,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  Modal,
   View,
 } from "react-native";
 import Screen from "../../components/Screen";
@@ -54,6 +57,7 @@ const BookingScreen = ({ route, navigation }) => {
   const [slots, setSlots] = useState([]);
   const [occupiedSlots, setOccupiedSlots] = useState([]);
   const [selectedService, setSelectedService] = useState(null);
+  const [showServiceDropdown, setShowServiceDropdown] = useState(false);
   const [selectedTime, setSelectedTime] = useState(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("CASH");
   const [loading, setLoading] = useState(true);
@@ -304,28 +308,26 @@ const BookingScreen = ({ route, navigation }) => {
         )}
 
         <Text style={styles.sectionTitle}>Choose service</Text>
-        <FlatList
-          horizontal
-          data={services}
-          keyExtractor={(item) => String(item.id)}
-          showsHorizontalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <Pressable
-              style={[
-                styles.serviceCard,
-                selectedService?.id === item.id && styles.selected,
-              ]}
-              onPress={() => setSelectedService(item)}
-            >
-              <Text style={styles.serviceName}>{item.name}</Text>
-              <Text style={styles.meta}>
-                {Number(item.price).toLocaleString()} VND
-              </Text>
-              <Text style={styles.meta}>{item.duration} min</Text>
-            </Pressable>
-          )}
-        />
+        <Text>Total services: {services.length}</Text>
+        <Pressable
+          style={styles.dropdown}
+          onPress={() => setShowServiceDropdown(true)}
+        >
+          <Text
+            style={[
+              styles.dropdownText,
+              !selectedService && styles.placeholder,
+            ]}
+          >
+            {selectedService
+              ? `${selectedService.name} - ${Number(
+                  selectedService.price,
+                ).toLocaleString()} VND (${selectedService.duration} min)`
+              : "Select a service"}
+          </Text>
 
+          <Text style={styles.arrow}>⌄</Text>
+        </Pressable>
         <Text style={styles.sectionTitle}>Choose time</Text>
         <View style={styles.slotGrid}>
           {slots.map((slot) => {
@@ -405,7 +407,44 @@ const BookingScreen = ({ route, navigation }) => {
             <Text style={styles.paymentMethodDesc}>Online payment</Text>
           </Pressable>
         </View>
+        <Modal visible={showServiceDropdown} transparent animationType="fade">
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setShowServiceDropdown(false)}
+          >
+            <Pressable
+              style={styles.dropdownMenu}
+              onPress={(e) => e.stopPropagation()}
+            >
+              <Text style={styles.dropdownTitle}>Choose service</Text>
 
+              <FlatList
+                data={services}
+                keyExtractor={(item) => item.id.toString()}
+                renderItem={({ item }) => (
+                  <Pressable
+                    style={[
+                      styles.option,
+                      selectedService?.id === item.id && styles.optionSelected,
+                    ]}
+                    onPress={() => {
+                      setSelectedService(item);
+                      setShowServiceDropdown(false);
+                    }}
+                  >
+                    <Text style={styles.optionName}>{item.name}</Text>
+
+                    <Text style={styles.optionInfo}>
+                      {Number(item.price).toLocaleString()} VND
+                      {" • "}
+                      {item.duration} min
+                    </Text>
+                  </Pressable>
+                )}
+              />
+            </Pressable>
+          </Pressable>
+        </Modal>
         <Button
           title="Confirm booking"
           loading={submitting}
@@ -451,6 +490,75 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: COLORS.primary,
   },
+  dropdown: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    ...SHADOW,
+  },
+
+  dropdownText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "700",
+    color: COLORS.text,
+  },
+
+  placeholder: {
+    color: COLORS.muted,
+  },
+
+  arrow: {
+    fontSize: 20,
+    fontWeight: "900",
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    justifyContent: "center",
+    padding: 24,
+  },
+
+  dropdownMenu: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    maxHeight: 400,
+    padding: 16,
+  },
+
+  dropdownTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    marginBottom: 12,
+  },
+
+  option: {
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+  },
+
+  optionSelected: {
+    backgroundColor: "#FEF3C7",
+  },
+
+  optionName: {
+    fontSize: 16,
+    fontWeight: "800",
+  },
+
+  optionInfo: {
+    marginTop: 4,
+    color: COLORS.muted,
+    fontSize: 13,
+  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: "900",
@@ -458,13 +566,18 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
   },
   serviceCard: {
-    width: 160,
-    marginRight: SPACING.md,
+    width: 150,
+    padding: 12,
+    marginRight: 12,
+    borderRadius: 12,
+    justifyContent: "center",
+  },
+  dropdownContainer: {
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: SPACING.md,
+    overflow: "hidden",
   },
   selected: { borderColor: COLORS.secondary, backgroundColor: "#FFFBEB" },
   serviceName: { fontWeight: "900", color: COLORS.text },

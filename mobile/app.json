@@ -2,9 +2,12 @@
   "expo": {
     "name": "Barber Booking",
     "slug": "barber-booking-mobile",
-     "scheme": "myapp",
+    "scheme": "myapp",
     "extra": {
-      "deepLink": "myapp://payment-result"
+      "deepLink": "myapp://payment-result",
+      "eas": {
+        "projectId": "d64a1636-a6f5-4f5b-8ef9-102a8dcd4aae"
+      }
     },
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,6 +19,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.nam.barber",
       "adaptiveIcon": {
         "backgroundColor": "#111827"
       }
